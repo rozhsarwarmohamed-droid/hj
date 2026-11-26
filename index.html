@@ -1,0 +1,223 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Division Showdown</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;700;800&display=swap">
+<style>
+/* Layout: teacher-led game on one screen. Scoreboard on top, one big question card, controls beneath. */
+:root{
+  --bg:#F5F3FA; --surface:#FFFFFF; --ink:#241B3A; --muted:#6A6182; --line:#DDD6EC;
+  --accent:#6B3FA0; --accent-ink:#FFFFFF; --good:#16794C; --good-bg:#DDF3E7; --warn-bg:#FFF1D6;
+  --t1:#6B3FA0; --t2:#C2410C; --t3:#0F766E;
+  --display:"Fredoka","Trebuchet MS",system-ui,sans-serif; --body:"Nunito",system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#17122A; --surface:#231C3C; --ink:#F1EDFA; --muted:#B0A6CB; --line:#3A3160;
+  --accent:#A98BDB; --accent-ink:#1A1230; --good:#6FD6A0; --good-bg:#16372A; --warn-bg:#3A2F14; color-scheme:dark;}}
+:root[data-theme="dark"]{
+  --bg:#17122A; --surface:#231C3C; --ink:#F1EDFA; --muted:#B0A6CB; --line:#3A3160;
+  --accent:#A98BDB; --accent-ink:#1A1230; --good:#6FD6A0; --good-bg:#16372A; --warn-bg:#3A2F14; color-scheme:dark;}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.45;
+  padding-block:20px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:980px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+h1,h2,.q,.big{font-family:var(--display);text-wrap:balance;margin:0}
+h1{font-size:clamp(1.6rem,4vw,2.2rem);font-weight:700}
+.sub{color:var(--muted);margin:2px 0 0;font-weight:700}
+button{font:inherit;font-weight:800;cursor:pointer;border:0;border-radius:12px;padding:12px 18px;background:var(--accent);color:var(--accent-ink)}
+button.ghost{background:transparent;color:var(--ink);border:2px solid var(--line)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+button:disabled{opacity:.45;cursor:not-allowed}
+.top{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
+.score{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.team{border-radius:16px;overflow:hidden;background:var(--surface);border:2px solid var(--line)}
+.team .hd{padding:8px 14px;color:#fff;font-weight:800;display:flex;justify-content:space-between;gap:8px}
+.team .pts{font-family:var(--display);font-size:2.6rem;font-weight:700;padding:4px 14px 8px;font-variant-numeric:tabular-nums}
+.c1{background:var(--t1)}.c2{background:var(--t2)}.c3{background:var(--t3)}
+.card{background:var(--surface);border:2px solid var(--line);border-radius:20px;padding:clamp(18px,4vw,32px);display:flex;flex-direction:column;gap:18px}
+.meta{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.chip{padding:4px 12px;border-radius:99px;font-weight:800;font-size:.9rem;background:var(--bg);border:2px solid var(--line)}
+.chip.pts{background:var(--warn-bg)}
+.bar{height:8px;border-radius:9px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent)}
+.q{font-size:clamp(2.2rem,8vw,4.2rem);font-weight:600;line-height:1.15}
+.q.text{font-size:clamp(1.3rem,3.4vw,1.9rem);font-family:var(--body);font-weight:800;line-height:1.4}
+.writer{font-weight:800;color:var(--muted)}
+.ans{background:var(--good-bg);border-radius:14px;padding:16px 20px;display:flex;flex-direction:column;gap:4px}
+.ans .big{font-size:2.2rem;font-weight:700;color:var(--good)}
+.ans small{font-size:1rem;color:var(--ink);font-weight:700}
+.award{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.award .lbl{font-weight:800;color:var(--muted)}
+.award button{color:#fff;border:3px solid transparent}
+.award button[aria-pressed="false"]{opacity:.5}
+.award button[aria-pressed="true"]{border-color:var(--ink)}
+.controls{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.spacer{flex:1}
+.timer{font-family:var(--display);font-size:1.5rem;font-variant-numeric:tabular-nums;min-width:4ch}
+.timer.low{color:var(--t2)}
+.setup{display:grid;gap:16px}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.opt{background:var(--bg);color:var(--ink);border:3px solid var(--line);text-align:left;padding:16px}
+.opt[aria-pressed="true"]{border-color:var(--accent)}
+.opt b{display:block;font-family:var(--display);font-size:1.4rem}
+.names{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+label{font-weight:800;display:flex;flex-direction:column;gap:4px}
+input{font:inherit;padding:10px 12px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
+.rules{margin:0;padding-left:1.2em;display:grid;gap:4px}
+.final{text-align:center;display:grid;gap:12px;justify-items:center}
+.final .big{font-size:clamp(2rem,6vw,3.2rem)}
+.rank{display:grid;gap:8px;width:min(420px,100%)}
+.rank div{display:flex;justify-content:space-between;padding:10px 14px;border-radius:12px;color:#fff;font-weight:800}
+@media (prefers-reduced-motion:no-preference){.ans{animation:pop .25s ease-out}@keyframes pop{from{transform:scale(.97);opacity:0}}}
+/* Smart board: scale everything with screen width, big touch targets, card fills the screen */
+html{font-size:clamp(16px,1.15vw,30px)}
+body{font-size:1.2rem;user-select:none;-webkit-user-select:none;touch-action:manipulation;padding-block:1rem 1.5rem}
+.wrap{max-width:1800px;gap:1rem;min-height:calc(100dvh - 3rem)}
+#main{flex:1;display:flex;flex-direction:column}
+#main>.card{flex:1;justify-content:space-between;gap:1.2rem}
+button{min-height:3.6rem;padding:.7rem 1.6rem;font-size:1.2rem;border-radius:16px}
+h1{font-size:clamp(1.8rem,3vw,3.2rem)}
+.sub{font-size:1.1rem}
+.score{grid-template-columns:repeat(auto-fit,minmax(14rem,1fr))}
+.team .hd{font-size:1.2rem;padding:.6rem 1rem}
+.team .pts{font-size:clamp(3rem,5vw,5.5rem);line-height:1.1}
+.chip{font-size:1.1rem;padding:.3rem 1rem}
+.bar{height:.8rem}
+.q{font-size:clamp(2.8rem,7vw,8rem);flex:1;display:flex;align-items:center}
+.q.text{font-size:clamp(1.7rem,2.8vw,3.4rem)}
+.writer{font-size:1.3rem}
+.ans{padding:1rem 1.4rem}
+.ans .big{font-size:clamp(2.4rem,4vw,4.8rem)}
+.ans small{font-size:1.3rem}
+.award{gap:1rem}
+.award .lbl{font-size:1.3rem}
+.award button{font-size:1.5rem;padding:.9rem 2rem;min-height:4.2rem}
+.timer{font-size:2.6rem}
+.opt{padding:1.4rem}
+.opt b{font-size:2rem}
+input{font-size:1.3rem;padding:.8rem 1rem}
+.rules{font-size:1.2rem;gap:.5rem}
+.rank div{font-size:1.5rem}
+.final .big{font-size:clamp(2.6rem,6vw,6rem)}
+.top .tools{display:flex;gap:.7rem}
+</style>
+
+<div class="wrap">
+  <div class="top">
+    <div>
+      <h1>Division Showdown</h1>
+      <p class="sub">Grade 4 review · Lessons 4-2 and 4-3 · pp. 124-133</p>
+    </div>
+    <div class="tools"><button class="ghost" id="fs">Full screen</button><button class="ghost" id="restart" hidden>New game</button></div>
+  </div>
+  <div id="score" class="score" hidden></div>
+  <div id="main"></div>
+</div>
+
+<script>
+const ROUNDS=[
+ {name:"Warm-up",note:"Divide, then say the remainder",pts:1},
+ {name:"Check it",note:"Quotient × divisor + remainder = dividend",pts:2},
+ {name:"3-digit power",note:"Long division with 3-digit numbers",pts:2},
+ {name:"Story problems",note:"Read, divide, answer in a sentence",pts:3},
+ {name:"Final challenge",note:"Double-check your work",pts:5}
+];
+const Q=[
+ {r:0,q:"54 ÷ 9 = ?",a:"6",chk:"6 × 9 + 0 = 54"},
+ {r:0,q:"37 ÷ 5 = ?",a:"7 remainder 2",chk:"7 × 5 + 2 = 37"},
+ {r:0,q:"74 ÷ 7 = ?",a:"10 remainder 4",chk:"10 × 7 + 4 = 74"},
+ {r:0,q:"85 ÷ 8 = ?",a:"10 remainder 5",chk:"10 × 8 + 5 = 85"},
+ {r:1,q:"22 ÷ 4 = ?  Remainder 2",a:"5",chk:"5 × 4 + 2 = 22",t:1,txt:"Fill in the quotient: 22 ÷ 4 = ___ remainder 2"},
+ {r:1,txt:"Find the missing dividend: ___ ÷ 6 = 7 remainder 2",a:"44",chk:"7 × 6 + 2 = 44",t:1},
+ {r:1,txt:"Where is the error? A student wrote 68 ÷ 7 = 9 remainder 4.",a:"The answer is wrong. It should be 9 remainder 5.",chk:"9 × 7 + 4 = 67, not 68. 9 × 7 + 5 = 68",t:1},
+ {r:1,txt:"Compare with <, > or =:   24 ÷ 6  ◯  35 ÷ 7",a:"<   (4 is less than 5)",chk:"24 ÷ 6 = 4 and 35 ÷ 7 = 5",t:1},
+ {r:2,q:"432 ÷ 2 = ?",a:"216",chk:"216 × 2 + 0 = 432"},
+ {r:2,q:"392 ÷ 7 = ?",a:"56",chk:"56 × 7 + 0 = 392"},
+ {r:2,q:"294 ÷ 5 = ?",a:"58 remainder 4",chk:"58 × 5 + 4 = 294"},
+ {r:2,q:"615 ÷ 3 = ?",a:"205",chk:"205 × 3 + 0 = 615"},
+ {r:3,txt:"Awezan bought 18 candles and wants to put them on 5 cakes. How many candles on each cake? How many are left over?",a:"3 candles on each cake, 3 left over",chk:"3 × 5 + 3 = 18",t:1},
+ {r:3,txt:"A teacher shares 252 stickers equally among 6 children. How many stickers does each child get?",a:"42 stickers",chk:"42 × 6 + 0 = 252",t:1},
+ {r:3,txt:"The Scout team has 67 scouts. Each boat holds 5 scouts. How many boats do they need?",a:"14 boats",chk:"67 ÷ 5 = 13 remainder 2. The 2 extra scouts need one more boat.",t:1},
+ {r:4,txt:"Astera and 3 friends picked 468 apples and share them equally. How many apples does each person get? Show the check.",a:"117 apples each",chk:"4 people. 117 × 4 + 0 = 468",t:1}
+];
+const NAMES=["Penguins","Kangaroos","Apples"];
+let S={phase:"setup",n:2,names:[...NAMES],i:0,shown:false,aw:[],sec:60,tm:null};
+const $=id=>document.getElementById(id);
+const per=()=>S.n===2?3:2;
+const total=()=>S.names.slice(0,S.n).map((_,t)=>S.aw.reduce((s,set,qi)=>s+(set&&set.has(t)?ROUNDS[Q[qi].r].pts:0),0));
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+function stopTimer(){clearInterval(S.tm);S.tm=null;S.sec=60}
+function renderScore(){
+  const el=$("score");el.hidden=S.phase==="setup";if(el.hidden)return;
+  const p=total();
+  el.innerHTML=S.names.slice(0,S.n).map((n,t)=>`<div class="team"><div class="hd c${t+1}"><span>${esc(n)}</span><span>${per()} players</span></div><div class="pts">${p[t]}</div></div>`).join("");
+}
+function renderSetup(){
+  $("main").innerHTML=`<div class="card setup">
+   <h2>Set up your teams</h2>
+   <div class="opts">
+     <button class="opt" data-n="2" aria-pressed="${S.n===2}"><b>2 teams</b>3 students each</button>
+     <button class="opt" data-n="3" aria-pressed="${S.n===3}"><b>3 teams</b>2 students each</button>
+   </div>
+   <div class="names">${S.names.slice(0,S.n).map((n,t)=>`<label for="nm${t}">Team ${t+1} name<input id="nm${t}" value="${esc(n)}" maxlength="16"></label>`).join("")}</div>
+   <ol class="rules">
+     <li>The teacher reads the question. Every team solves it on a mini whiteboard.</li>
+     <li>Only the <b>writer</b> holds the marker. The writer changes every question, so everyone gets a turn.</li>
+     <li>Teams may talk quietly. When time is up, boards up!</li>
+     <li>Reveal the answer. Teams with the right answer <i>and</i> a correct check get the points.</li>
+   </ol>
+   <div class="controls"><button id="go">Start game</button><span class="writer">${Q.length} questions · 5 rounds</span></div>
+  </div>`;
+  document.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{readNames();S.n=+b.dataset.n;renderSetup()});
+  $("go").onclick=()=>{readNames();S.phase="play";S.i=0;S.shown=false;S.aw=Q.map(()=>new Set());render()};
+}
+function readNames(){S.names.forEach((_,t)=>{const e=$("nm"+t);if(e)S.names[t]=e.value.trim()||NAMES[t]})}
+function renderPlay(){
+  const q=Q[S.i],R=ROUNDS[q.r],writer=(S.i%per())+1;
+  const mm=String(Math.floor(S.sec/60)).padStart(2,"0"),ss=String(S.sec%60).padStart(2,"0");
+  $("main").innerHTML=`<div class="card">
+   <div class="meta"><span class="chip">Round ${q.r+1}: ${R.name}</span><span class="chip pts">${R.pts} point${R.pts>1?"s":""}</span><span class="chip">Question ${S.i+1} of ${Q.length}</span></div>
+   <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="${Q.length}" aria-valuenow="${S.i+1}"><i style="width:${(S.i+1)/Q.length*100}%"></i></div>
+   <div class="${q.t?"q text":"q"}">${esc(q.txt||q.q)}</div>
+   <div class="writer">${esc(R.note)} · Writer this round: Student ${writer}</div>
+   ${S.shown?`<div class="ans"><span>Answer</span><span class="big">${esc(q.a)}</span><small>Check: ${esc(q.chk)}</small></div>
+   <div class="award"><span class="lbl">Who earned ${R.pts} point${R.pts>1?"s":""}?</span>${S.names.slice(0,S.n).map((n,t)=>`<button class="c${t+1}" data-t="${t}" aria-pressed="${S.aw[S.i].has(t)}">${esc(n)}</button>`).join("")}</div>`:""}
+   <div class="controls">
+     <span class="timer ${S.tm&&S.sec<=10?"low":""}" id="tdisp" aria-live="off">${mm}:${ss}</span>
+     <button class="ghost" id="tbtn">${S.tm?"Stop timer":"Start 60s timer"}</button>
+     <span class="spacer"></span>
+     ${S.shown?"":`<button id="show">Reveal answer</button>`}
+     ${S.shown?`<button id="next">${S.i===Q.length-1?"See results":"Next question"}</button>`:""}
+   </div></div>`;
+  document.querySelectorAll(".award button").forEach(b=>b.onclick=()=>{const t=+b.dataset.t,s=S.aw[S.i];s.has(t)?s.delete(t):s.add(t);render()});
+  $("tbtn").onclick=()=>{if(S.tm){stopTimer()}else{S.sec=60;S.tm=setInterval(()=>{S.sec--;if(S.sec<=0){stopTimer();S.sec=0}const d=$("tdisp");if(d){d.textContent=`00:${String(S.sec).padStart(2,"0")}`;d.classList.toggle("low",S.sec<=10)}if(S.sec===0)render()},1000)}render()};
+  const sh=$("show");if(sh)sh.onclick=()=>{S.shown=true;render()};
+  const nx=$("next");if(nx)nx.onclick=()=>{stopTimer();if(S.i===Q.length-1){S.phase="end"}else{S.i++;S.shown=false}render()};
+}
+function renderEnd(){
+  const p=total(),max=Math.max(...p),order=p.map((v,t)=>({v,t})).sort((a,b)=>b.v-a.v);
+  const win=order.filter(o=>o.v===max).map(o=>esc(S.names[o.t]));
+  $("main").innerHTML=`<div class="card final">
+   <h2 class="big">${win.length>1?"It's a tie: "+win.join(" and "):win[0]+" win!"}</h2>
+   <p class="sub">Great division, everyone. Give each team a round of applause.</p>
+   <div class="rank">${order.map(o=>`<div class="c${o.t+1}"><span>${esc(S.names[o.t])}</span><span>${o.v} pts</span></div>`).join("")}</div>
+   <button id="again">Play again</button></div>`;
+  $("again").onclick=()=>{S.phase="setup";render()};
+}
+function render(){
+  $("restart").hidden=S.phase==="setup";
+  renderScore();
+  if(S.phase==="setup"){stopTimer();renderSetup()}else if(S.phase==="play")renderPlay();else renderEnd();
+}
+$("restart").onclick=()=>{stopTimer();S.phase="setup";render()};
+$("fs").onclick=()=>{try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}};
+/* Clicker / keyboard: Right arrow = reveal or next, 1-3 = toggle a team's point */
+document.addEventListener("keydown",e=>{
+  if(S.phase!=="play"||e.target.tagName==="INPUT")return;
+  if(e.key==="ArrowRight"||e.key==="PageDown"){const b=$("show")||$("next");if(b){e.preventDefault();b.click()}}
+  else if(S.shown&&/^[1-3]$/.test(e.key)&&+e.key<=S.n){const s=S.aw[S.i],t=+e.key-1;s.has(t)?s.delete(t):s.add(t);render()}
+});
+render();
+</script>
+
+</body></html>
